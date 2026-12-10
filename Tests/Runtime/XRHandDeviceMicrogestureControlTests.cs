@@ -11,7 +11,7 @@ using UnityEngine.XR.Hands.Configuration;
 namespace Unity.XR.Hands.Runtime.Tests
 {
     [TestFixture]
-    class XRHandDeviceMicrogestureControlTests
+    class XRHandDeviceMicrogestureControlTests : InputTestFixture
     {
         const float k_Diagonal = 0.70710678f;
         const float k_Tolerance = 1e-5f;
@@ -90,6 +90,14 @@ namespace Unity.XR.Hands.Runtime.Tests
 
         static readonly MicrogestureCase k_ReleasedCase =
             new MicrogestureCase("None", (byte)XRHandMicrogestureFlags.None, 0f, 0f, System.Array.Empty<string>(), false);
+
+        public override void Setup()
+        {
+            base.Setup();
+
+            // InputTestFixture resets the Input System, dropping layouts the hands package registered at load.
+            XRHandDevice.RegisterInputLayouts();
+        }
 
         [Test]
 #if !ENABLE_INPUT_SYSTEM

@@ -68,7 +68,7 @@ You can bind to these poses with [input actions](xref:input-system-actions) to u
 | Aim Tracking State | `<XRHandDevice>/aimTrackingState` | Integer ([flags enum](xref:UnityEngine.XR.InputTrackingState)) | `/input/aim/pose`<br/>`<MetaAimHand>/trackingState` |
 
 > [!NOTE]
-> Legacy mode does not supply any [gesture values](#gesture-values). Those nine binding paths (`graspValue`, `graspFirm`, etc.) will always remain default values.
+> Legacy mode also supplies the [gesture values](#gesture-values).
 
 ### Common Gestures {#common-gestures}
 
@@ -105,9 +105,13 @@ You can bind to these poses with [input actions](xref:input-system-actions) to u
 | Aim Is Tracked | `<XRHandDevice>/aimIsTracked` | Boolean | `/input/aim/pose`<br/>`<MetaAimHand>/isTracked` |
 | Aim Tracking State | `<XRHandDevice>/aimTrackingState` | Integer ([flags enum](xref:UnityEngine.XR.InputTrackingState)) | `/input/aim/pose`<br/>`<MetaAimHand>/trackingState` |
 
-#### Gesture values {#gesture-values}
+### Gesture values {#gesture-values}
 
 These values represent three groups of action inputs from a hand interaction profile, specifically [Grasp action](https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#_grasp_action), [Pinch action](https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#_pinch_action), and [Aim activate action](https://registry.khronos.org/OpenXR/specs/1.1/html/xrspec.html#_aim_activate_action).
+
+The device supplies these values in both Legacy and Common Gestures modes.
+
+On OpenXR, you must enable the [Hand Interaction Profile](xref:openxr-hand-interaction-profile) to receive data from these controls.
 
 |**Data**|**Binding Path**|**Type**|**OpenXR Path**|
 |---|---|---|---|
@@ -122,7 +126,7 @@ These values represent three groups of action inputs from a hand interaction pro
 | Precondition to making an aim pinch | `<XRHandDevice>/aimActivateReady` | Boolean | `/input/aim_activate_ext/ready_ext` |
 
 > [!NOTE]
-> These values are not available when using [Legacy](#legacy) mode. Those nine binding paths (`graspValue`, `graspFirm`, etc.) will always remain default values.
+> If the provider doesn't support a gesture group, as reported by [XRHandSubsystemDescriptor.supportsGraspValue](xref:UnityEngine.XR.Hands.XRHandSubsystemDescriptor.supportsGraspValue), [supportsPinchValue](xref:UnityEngine.XR.Hands.XRHandSubsystemDescriptor.supportsPinchValue), or [supportsAimActivateValue](xref:UnityEngine.XR.Hands.XRHandSubsystemDescriptor.supportsAimActivateValue), that group's controls keep their default values.
 
 ### Microgestures {#microgestures}
 

@@ -39,11 +39,9 @@ To import the Hand Capture sample and the packages and samples it depends on:
     > [!IMPORTANT]
     > If you upgrade XR Interaction Toolkit samples in place from an older version, script references in the demo scenes become disconnected. Before you import newer XR Interaction Toolkit samples, delete the existing XR Interaction Toolkit sample folders from `Assets/Samples`.
 
-1. Go to **Window** > **TextMeshPro** > **Import TMP Essential Resources**, and import the resources.
-
 Your project now contains the Hand Capture sample and the packages and samples listed in these steps.
 
-You can also resolve these dependencies from **Project Validation**. Go to **Edit** > **Project Settings** > **XR Plug-in Management** > **Project Validation**, and select **Fix** next to each issue that starts with **[XR Hand Capture Sample]**. If XR Interaction Toolkit is missing or older than 7.0.0-pre.1, **Fix** installs version 7.0.0-pre.1. For the TMP Essential Resources issue, select **Edit**, then select **Import TMP Essentials** in the window that opens.
+You can also resolve these dependencies from **Project Validation**. Go to **Edit** > **Project Settings** > **XR Plug-in Management** > **Project Validation**, and select **Fix** next to each issue that starts with **[XR Hand Capture Sample]**. If XR Interaction Toolkit is missing or older than 7.0.0-pre.1, **Fix** installs version 7.0.0-pre.1.
 
 ### Configure project settings
 

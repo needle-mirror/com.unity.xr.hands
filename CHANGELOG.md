@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 <!-- Headers should be listed in this order: Added, Changed, Deprecated, Removed, Fixed, Security -->
 
+## [7.0.0-pre.2] - 2026-12-10
+
+### Changed
+
+- Changed the `<XRHandDevice>` input device to update the gesture values ([`graspValue`](xref:UnityEngine.XR.Hands.XRHandDevice.graspValue), [`pinchValue`](xref:UnityEngine.XR.Hands.XRHandDevice.pinchValue), [`aimActivateValue`](xref:UnityEngine.XR.Hands.XRHandDevice.aimActivateValue), and their ready and state controls) from the hand provider in both Legacy and Common Gestures modes. If the provider doesn't supply gesture values, the controls keep their default values. Refer to [XR Hand Device: Gesture values](xref:xrhands-hand-device#gesture-values).
+
+### Fixed
+
+- Fixed the `<XRHandDevice>` input device keeping its last gesture values ([`graspValue`](xref:UnityEngine.XR.Hands.XRHandDevice.graspValue), [`pinchValue`](xref:UnityEngine.XR.Hands.XRHandDevice.pinchValue), [`aimActivateValue`](xref:UnityEngine.XR.Hands.XRHandDevice.aimActivateValue), and their ready and state controls) after the hand loses tracking. The device now reports the values the provider supplies, whether or not the hand is tracked.
+- Fixed missing font asset warnings in the Gestures and Hand Capture samples.
+
 ## [7.0.0-pre.1] - 2026-11-14
 
 ### Added
@@ -33,17 +44,20 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - All samples have been updated to only support the Universal Render Pipeline (URP) and reserialized for Unity 7000.0.
 - Changed the minimum and recommended installation version of XR Interaction Toolkit to `7.0.0-pre.1` for the Hand Capture sample.
 
-### Removed
+### Deprecated
 
-- Removed the implementations of the following obsolete APIs, which now report a compiler error instead of a warning. Where an obsolete method or property setter is still called, for example from a precompiled assembly, it throws a `NotSupportedException`:
+- Changed the following obsolete APIs to report a compiler error instead of a warning. Where an obsolete method or property setter is still called, for example from a precompiled assembly, it throws a `NotSupportedException`. For more information, refer to [Upgrade to XR Hands 7.0](xref:xrhands-upgrade-guide-7-0).
   - `HandTracking.featureId`: Use [`HandTracking.featureId2`](xref:UnityEngine.XR.Hands.OpenXR.HandTracking.featureId2) instead.
   - `MetaHandTrackingAim.AimFlags`: Use [`MetaAimFlags`](xref:UnityEngine.XR.Hands.MetaAimFlags) instead.
-  - `MetaAimHand.UpdateHand` overload without an `isTracked` parameter: Use the overload with a first `isTracked` parameter instead.
+  - `MetaAimHand.UpdateHand` overload without an `isHandRootTracked` parameter: Use the overload with a first `isHandRootTracked` parameter instead.
   - `XRHandProviderUtility.CreateJoint` overload without a `Handedness` parameter: Use the overload with a first `Handedness` parameter instead.
   - `XRHandSkeletonDriver.m_HasRootTransform`: Use `XRHandSkeletonDriver.hasRootTransform` instead.
   - `XRHandSubsystem.handsUpdated`: Use [`XRHandSubsystem.updatedHands`](xref:UnityEngine.XR.Hands.XRHandSubsystem.updatedHands) instead. The package no longer invokes `handsUpdated`.
-  - `XRFingerShapeCondition.Target.tolerance`: Use `upperTolerance` and `lowerTolerance` instead. The package no longer automatically upgrades hand shape assets that use the single serialized tolerance value. Refer to [What's new in version 7.0](xref:xrhands-whats-new).
-- Removed the obsolete `MetaHandTrackingAim.leftHand`, `MetaHandTrackingAim.rightHand`, and `MetaHandTrackingAim.MetaAimHand` APIs. Use [`MetaAimHand.left`](xref:UnityEngine.XR.Hands.MetaAimHand.left), [`MetaAimHand.right`](xref:UnityEngine.XR.Hands.MetaAimHand.right), and [`MetaAimHand`](xref:UnityEngine.XR.Hands.MetaAimHand) instead.
+  - `XRFingerShapeCondition.Target.tolerance`: Use `upperTolerance` and `lowerTolerance` instead. The package no longer automatically upgrades hand shape assets that use the single serialized tolerance value. Refer to [Upgrade to XR Hands 7.0](xref:xrhands-upgrade-guide-7-0).
+
+### Removed
+
+- Removed the obsolete `MetaHandTrackingAim.leftHand`, `MetaHandTrackingAim.rightHand`, and `MetaHandTrackingAim.MetaAimHand` APIs. Use [`MetaAimHand.left`](xref:UnityEngine.XR.Hands.MetaAimHand.left), [`MetaAimHand.right`](xref:UnityEngine.XR.Hands.MetaAimHand.right), and [`MetaAimHand`](xref:UnityEngine.XR.Hands.MetaAimHand) instead. For more information, refer to [Upgrade to XR Hands 7.0](xref:xrhands-upgrade-guide-7-0).
 
 ### Fixed
 

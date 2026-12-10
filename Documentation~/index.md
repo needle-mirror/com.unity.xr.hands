@@ -45,6 +45,5 @@ This package provides samples that you can import into your project through the 
 
 ## Known Limitations
 
-- **Gestures** sample scene: Exiting Play Mode will emit `ObjectDisposedException` errors and related error output.
 - **Hand Capture** sample scene: Quest Link is not currently supported.
 - All samples support only the Universal Render Pipeline (URP). For more information, refer to [Incorrect scene appearance](xref:xrhands-xrhandcapture-recording#incorrect-scene-appearance).

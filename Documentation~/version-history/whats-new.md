@@ -30,26 +30,15 @@ All samples now support only the Universal Render Pipeline (URP), and no longer 
 
 The `<XRHandDevice>` input device now updates the aim pose ([`aimPosition`](xref:UnityEngine.XR.Hands.XRHandDevice.aimPosition), [`aimRotation`](xref:UnityEngine.XR.Hands.XRHandDevice.aimRotation), [`aimIsTracked`](xref:UnityEngine.XR.Hands.XRHandDevice.aimIsTracked), and [`aimTrackingState`](xref:UnityEngine.XR.Hands.XRHandDevice.aimTrackingState)) in Legacy mode, not just Common Gestures mode. If the Hand Interaction Profile isn't enabled and the [Meta Hand Tracking Aim](xref:xrhands-meta-aim-feature) OpenXR feature is, the [`OpenXRHandProvider`](xref:UnityEngine.XR.Hands.OpenXR.OpenXRHandProvider) populates this aim pose from the Meta Hand Tracking Aim pose. For more information, refer to [XR Hand Device: Configuration](xref:xrhands-hand-device#configuration).
 
-## Obsolete APIs now cause compiler errors
+## Breaking changes
 
-Using the following obsolete APIs now causes a compiler error instead of a warning, and the package no longer implements them. If code still calls an obsolete method or property setter, for example from a precompiled assembly, the call throws a NotSupportedException. Update your code to use the replacement APIs:
+XR Hands 7.0 contains breaking changes:
 
-| Obsolete API | Replacement |
-| :----------- | :---------- |
-| `HandTracking.featureId` | [`HandTracking.featureId2`](xref:UnityEngine.XR.Hands.OpenXR.HandTracking.featureId2) |
-| `MetaHandTrackingAim.AimFlags` | [`MetaAimFlags`](xref:UnityEngine.XR.Hands.MetaAimFlags) |
-| `MetaAimHand.UpdateHand` overload without an `isTracked` parameter | The `MetaAimHand.UpdateHand` overload with a first `isTracked` parameter |
-| `XRHandProviderUtility.CreateJoint` overload without a `Handedness` parameter | The `XRHandProviderUtility.CreateJoint` overload with a first `Handedness` parameter |
-| `XRHandSkeletonDriver.m_HasRootTransform` | `XRHandSkeletonDriver.hasRootTransform` |
-| `XRHandSubsystem.handsUpdated` | [`XRHandSubsystem.updatedHands`](xref:UnityEngine.XR.Hands.XRHandSubsystem.updatedHands) |
-| `XRFingerShapeCondition.Target.tolerance` | `upperTolerance` and `lowerTolerance` |
+- Hand shape assets created with version 1.4.0-pre.1 are no longer automatically upgraded.
+- APIs marked obsolete in earlier versions now cause compiler errors instead of warnings.
+- The obsolete `MetaHandTrackingAim.leftHand`, `MetaHandTrackingAim.rightHand`, and `MetaHandTrackingAim.MetaAimHand` APIs are removed.
 
-> [!NOTE]
-> Version 7.0 no longer automatically upgrades hand shape assets created with version 1.3 or earlier, which use a single tolerance value. To upgrade these assets, open your project with version 1.4 to 1.10 of the package and select each affected hand shape asset in the **Project** window before you upgrade to 7.0. If you already upgraded, these hand shapes have upper and lower tolerances of 0 and are unlikely to be detected. Set the tolerances again for each affected finger shape.
-
-## Removed
-
-The obsolete `MetaHandTrackingAim.leftHand`, `MetaHandTrackingAim.rightHand`, and `MetaHandTrackingAim.MetaAimHand` APIs have been removed. Use [`MetaAimHand.left`](xref:UnityEngine.XR.Hands.MetaAimHand.left), [`MetaAimHand.right`](xref:UnityEngine.XR.Hands.MetaAimHand.right), and [`MetaAimHand`](xref:UnityEngine.XR.Hands.MetaAimHand) instead.
+To upgrade your project, refer to [Upgrade to XR Hands 7.0](xref:xrhands-upgrade-guide-7-0).
 
 # What's new in version 1.10
 

@@ -7,7 +7,6 @@ using Unity.Scripting.LifecycleManagement;
 #endif
 using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
-using UnityEngine.UIElements;
 using UnityEngine.TestTools.Utils;
 using UnityEngine.XR.Hands.Configuration;
 using UnityEngine.XR.Hands.OpenXR.MockHandsRuntime.Tests;
@@ -42,12 +41,21 @@ namespace UnityEngine.XR.Hands.OpenXR.Tests
         // Meta aim state through. Kept well away from the aim poses so the two can't be confused.
         const float k_Marker = 0.1024f;
 
+#if UNITY_6000_5_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         static readonly Pose s_LeftAimPose =
             new Pose(new Vector3(-0.21f, 1.32f, 0.43f), Quaternion.Euler(12f, -24f, 6f));
 
+#if UNITY_6000_5_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         static readonly Pose s_RightAimPose =
             new Pose(new Vector3(0.27f, 1.18f, 0.51f), Quaternion.Euler(-8f, 31f, -4f));
 
+#if UNITY_6000_5_OR_NEWER
+        [NoAutoStaticsCleanup]
+#endif
         public static int aimStatesWritten { get; private set; }
 
         public static void Reset() => aimStatesWritten = 0;

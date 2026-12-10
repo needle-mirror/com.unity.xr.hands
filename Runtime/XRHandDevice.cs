@@ -573,23 +573,6 @@ namespace UnityEngine.XR.Hands
         {
             var poseSource = args.newConfiguration.xrHandDevicePoseSource;
             SetDevicePoseSource(poseSource);
-
-            if (poseSource == XRHandDevicePoseSource.LegacyJointRecognition)
-            {
-                // Reset all fields that are potentially set during the CommonGestures path and never in the Legacy path
-                // to ensure all fields are not frozen in place at some last driven CommonGestures value.
-                m_DeviceState.graspValue = default;
-                m_DeviceState.graspReady = default;
-                m_DeviceState.graspFirm = default;
-                m_DeviceState.pinchValue = default;
-                m_DeviceState.pinchReady = default;
-                m_DeviceState.pinchTouched = default;
-                m_DeviceState.aimActivateValue = default;
-                m_DeviceState.aimActivateReady = default;
-                m_DeviceState.aimActivated = default;
-
-                m_DeviceStateDirty = true;
-            }
         }
 
         void OnUpdatedHands(XRHandSubsystem subsystem, XRHandSubsystem.UpdateSuccessFlags updateSuccessFlags, XRHandSubsystem.UpdateType updateType)
@@ -638,6 +621,7 @@ namespace UnityEngine.XR.Hands
                     m_DeviceStateDirty = true;
                 }
 
+                UpdateGestureValues(commonGestures);
                 UpdateMicrogestures(commonGestures);
                 if (m_DeviceStateDirty)
                     QueueStateEvent();
@@ -729,6 +713,8 @@ namespace UnityEngine.XR.Hands
 
             m_DeviceState.aimIsTracked = commonGestures.GetAimPoseIsTracked();
 
+            UpdateGestureValues(commonGestures);
+
             UpdateMicrogestures(commonGestures);
             QueueStateEvent();
         }
@@ -774,6 +760,7 @@ namespace UnityEngine.XR.Hands
                     m_DeviceStateDirty = true;
                 }
 
+                UpdateGestureValues(commonGestures);
                 UpdateMicrogestures(commonGestures);
                 if (m_DeviceStateDirty)
                     QueueStateEvent();
@@ -807,20 +794,6 @@ namespace UnityEngine.XR.Hands
             m_DeviceState.gripIsTracked = commonGestures.GetGripPoseIsTracked();
             m_DeviceState.isTracked = m_DeviceState.gripIsTracked;
 
-            // Grasp
-            if (commonGestures.TryGetGraspValue(out var currentGraspValue))
-            {
-                m_DeviceState.graspValue = currentGraspValue;
-                m_DeviceState.graspReady = true;
-            }
-            else
-            {
-                m_DeviceState.graspValue = 0f;
-                m_DeviceState.graspReady = false;
-            }
-
-            m_DeviceState.graspFirm = commonGestures.TryGetGraspFirmState(out var isGraspFirm) && isGraspFirm;
-
             // Poke Pose
             if (commonGestures.TryGetPokePose(out var pokePose))
             {
@@ -849,20 +822,6 @@ namespace UnityEngine.XR.Hands
 
             m_DeviceState.pinchIsTracked = commonGestures.GetPinchPoseIsTracked();
 
-            // Pinch
-            if (commonGestures.TryGetPinchValue(out var currentPinchValue))
-            {
-                m_DeviceState.pinchValue = currentPinchValue;
-                m_DeviceState.pinchReady = true;
-            }
-            else
-            {
-                m_DeviceState.pinchValue = 0f;
-                m_DeviceState.pinchReady = false;
-            }
-
-            m_DeviceState.pinchTouched = commonGestures.TryGetPinchTouchedState(out var isPinchTouched) && isPinchTouched;
-
             // Aim Pose
             if (commonGestures.TryGetAimPose(out var aimPose))
             {
@@ -877,19 +836,7 @@ namespace UnityEngine.XR.Hands
 
             m_DeviceState.aimIsTracked = commonGestures.GetAimPoseIsTracked();
 
-            // Aim
-            if (commonGestures.TryGetAimActivateValue(out var currentAimValue))
-            {
-                m_DeviceState.aimActivateValue = currentAimValue;
-                m_DeviceState.aimActivateReady = true;
-            }
-            else
-            {
-                m_DeviceState.aimActivateValue = 0f;
-                m_DeviceState.aimActivateReady = false;
-            }
-
-            m_DeviceState.aimActivated = commonGestures.TryGetAimActivatedState(out var isAimActivated) && isAimActivated;
+            UpdateGestureValues(commonGestures);
 
             // Wrist Pose
             var wristJoint = hand.GetJoint(XRHandJointID.Wrist);
@@ -918,6 +865,41 @@ namespace UnityEngine.XR.Hands
                 return;
 
             m_DeviceState.microgestures = microgestures;
+            m_DeviceStateDirty = true;
+        }
+
+        void UpdateGestureValues(XRCommonHandGestures commonGestures)
+        {
+            var graspReady = commonGestures.TryGetGraspValue(out var graspValue);
+            var graspFirm = commonGestures.TryGetGraspFirmState(out var isGraspFirm) && isGraspFirm;
+            var pinchReady = commonGestures.TryGetPinchValue(out var pinchValue);
+            var pinchTouched = commonGestures.TryGetPinchTouchedState(out var isPinchTouched) && isPinchTouched;
+            var aimActivateReady = commonGestures.TryGetAimActivateValue(out var aimActivateValue);
+            var aimActivated = commonGestures.TryGetAimActivatedState(out var isAimActivated) && isAimActivated;
+
+            if (!graspReady)
+                graspValue = 0f;
+
+            if (!pinchReady)
+                pinchValue = 0f;
+
+            if (!aimActivateReady)
+                aimActivateValue = 0f;
+
+            if (graspValue == m_DeviceState.graspValue && graspReady == m_DeviceState.graspReady && graspFirm == m_DeviceState.graspFirm &&
+                pinchValue == m_DeviceState.pinchValue && pinchReady == m_DeviceState.pinchReady && pinchTouched == m_DeviceState.pinchTouched &&
+                aimActivateValue == m_DeviceState.aimActivateValue && aimActivateReady == m_DeviceState.aimActivateReady && aimActivated == m_DeviceState.aimActivated)
+                return;
+
+            m_DeviceState.graspValue = graspValue;
+            m_DeviceState.graspReady = graspReady;
+            m_DeviceState.graspFirm = graspFirm;
+            m_DeviceState.pinchValue = pinchValue;
+            m_DeviceState.pinchReady = pinchReady;
+            m_DeviceState.pinchTouched = pinchTouched;
+            m_DeviceState.aimActivateValue = aimActivateValue;
+            m_DeviceState.aimActivateReady = aimActivateReady;
+            m_DeviceState.aimActivated = aimActivated;
             m_DeviceStateDirty = true;
         }
 

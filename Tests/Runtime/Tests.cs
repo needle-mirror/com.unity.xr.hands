@@ -698,6 +698,16 @@ class Tests
         Assert.That(currentHandDevice.aimPosition.ReadValue(), Is.EqualTo(expectedData.aimPose.position));
         Assert.That(currentHandDevice.aimRotation.ReadValue(), Is.EqualTo(expectedData.aimPose.rotation));
 
+        Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(0f));
+        Assert.That(currentHandDevice.graspFirm.IsPressed(), Is.False);
+        Assert.That(currentHandDevice.graspReady.IsPressed(), Is.False);
+        Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(0f));
+        Assert.That(currentHandDevice.pinchTouched.IsPressed(), Is.False);
+        Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.False);
+        Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(0f));
+        Assert.That(currentHandDevice.aimActivated.IsPressed(), Is.False);
+        Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.False);
+
         subsystem.Destroy();
         InputSystem.RemoveDevice(currentHandDevice);
         XRHandDevice.leftHand = null;
@@ -708,7 +718,181 @@ class Tests
     }
 
     [UnityTest]
-    public IEnumerator ConfigurationUpdateResetsXRHandDevice([ValueSource(typeof(TestHandUtils), nameof(TestHandUtils.handednessOptions))] Handedness handedness)
+    public IEnumerator LegacyJointRecognitionGestureValuesUpdateXRHandDevice([ValueSource(typeof(TestHandUtils), nameof(TestHandUtils.handednessOptions))] Handedness handedness)
+    {
+#if ENABLE_INPUT_SYSTEM
+        Assume.That(handedness, Is.Not.EqualTo(Handedness.Invalid));
+        Assume.That(XRHandDevice.leftHand, Is.Null);
+        Assume.That(XRHandDevice.rightHand, Is.Null);
+
+        var expectedData = TestCommonGestureData.GetCommonGestureData(handedness);
+        var subsystem = TestHandUtils.CreateTestSubsystem();
+        XRHandDevice currentHandDevice = null;
+
+        try
+        {
+            var configuration = new XRHandSubsystemConfiguration
+            {
+                xrHandDevicePoseSource = XRHandDevicePoseSource.LegacyJointRecognition,
+            };
+
+            subsystem.UpdateHandsConfiguration(configuration);
+            subsystem.Start();
+
+            var provider = (TestHandProvider)subsystem.GetProvider();
+            provider.commonGestureBehavior = TestHandProvider.CommonGestureBehavior.Extended;
+
+            if (handedness == Handedness.Left)
+                XRHandDevice.leftHand = XRHandDevice.Create(subsystem, Handedness.Left, XRHandSubsystem.UpdateSuccessFlags.None, XRHandSubsystem.UpdateType.Dynamic);
+            else
+                XRHandDevice.rightHand = XRHandDevice.Create(subsystem, Handedness.Right, XRHandSubsystem.UpdateSuccessFlags.None, XRHandSubsystem.UpdateType.Dynamic);
+
+            currentHandDevice = handedness == Handedness.Left ? XRHandDevice.leftHand : XRHandDevice.rightHand;
+            Assert.That(currentHandDevice, Is.Not.Null);
+
+            Assert.That(subsystem.TryUpdateHands(XRHandSubsystem.UpdateType.Dynamic), Is.EqualTo(XRHandSubsystem.UpdateSuccessFlags.All));
+            InputSystem.Update();
+            yield return null;
+
+            XRHand currentHand = handedness == Handedness.Left ? subsystem.leftHand : subsystem.rightHand;
+            var wristJoint = currentHand.GetJoint(XRHandJointID.Wrist);
+            var palmJoint = currentHand.GetJoint(XRHandJointID.Palm);
+            var indexTipJoint = currentHand.GetJoint(XRHandJointID.IndexTip);
+            var thumbTipJoint = currentHand.GetJoint(XRHandJointID.ThumbTip);
+            Assert.That(wristJoint.TryGetPose(out var wristPose), Is.True);
+            Assert.That(palmJoint.TryGetPose(out var palmPose), Is.True);
+            Assert.That(indexTipJoint.TryGetPose(out var indexTipPose), Is.True);
+            Assert.That(thumbTipJoint.TryGetPose(out var thumbTipPose), Is.True);
+
+            Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(expectedData.graspValue));
+            Assert.That(currentHandDevice.graspFirm.IsPressed(), Is.EqualTo(expectedData.graspFirmState));
+            Assert.That(currentHandDevice.graspReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(expectedData.pinchValue));
+            Assert.That(currentHandDevice.pinchTouched.IsPressed(), Is.EqualTo(expectedData.pinchTouchedState));
+            Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(expectedData.aimActivateValue));
+            Assert.That(currentHandDevice.aimActivated.IsPressed(), Is.EqualTo(expectedData.aimActivatedState));
+            Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.True);
+
+            Assert.That(currentHandDevice.devicePosition.ReadValue(), Is.EqualTo(wristPose.position));
+            Assert.That(currentHandDevice.deviceRotation.ReadValue(), Is.EqualTo(wristPose.rotation));
+            Assert.That(currentHandDevice.wristPosition.ReadValue(), Is.EqualTo(wristPose.position));
+            Assert.That(currentHandDevice.wristRotation.ReadValue(), Is.EqualTo(wristPose.rotation));
+            Assert.That(currentHandDevice.gripPosition.ReadValue(), Is.EqualTo(palmPose.position));
+            Assert.That(currentHandDevice.gripRotation.ReadValue(), Is.EqualTo(palmPose.rotation));
+            Assert.That(currentHandDevice.pokePosition.ReadValue(), Is.EqualTo(indexTipPose.position));
+            Assert.That(currentHandDevice.pokeRotation.ReadValue(), Is.EqualTo(indexTipPose.rotation));
+            Assert.That(currentHandDevice.pinchPosition.ReadValue(), Is.EqualTo(thumbTipPose.position));
+            Assert.That(currentHandDevice.pinchRotation.ReadValue(), Is.EqualTo(thumbTipPose.rotation));
+            Assert.That(currentHandDevice.aimPosition.ReadValue(), Is.EqualTo(expectedData.aimPose.position));
+            Assert.That(currentHandDevice.aimRotation.ReadValue(), Is.EqualTo(expectedData.aimPose.rotation));
+        }
+        finally
+        {
+            subsystem.Destroy();
+            if (currentHandDevice != null)
+                InputSystem.RemoveDevice(currentHandDevice);
+
+            XRHandDevice.leftHand = null;
+            XRHandDevice.rightHand = null;
+        }
+#else
+        yield return null;
+#endif
+    }
+
+    [UnityTest]
+    public IEnumerator TrackingLossForwardsGestureValuesXRHandDevice(
+        [ValueSource(typeof(TestHandUtils), nameof(TestHandUtils.handednessOptions))] Handedness handedness,
+        [Values(XRHandDevicePoseSource.LegacyJointRecognition, XRHandDevicePoseSource.CommonGestures)] XRHandDevicePoseSource poseSource)
+    {
+#if ENABLE_INPUT_SYSTEM
+        Assume.That(handedness, Is.Not.EqualTo(Handedness.Invalid));
+        Assume.That(XRHandDevice.leftHand, Is.Null);
+        Assume.That(XRHandDevice.rightHand, Is.Null);
+
+        var subsystem = TestHandUtils.CreateTestSubsystem();
+        XRHandDevice currentHandDevice = null;
+
+        try
+        {
+            subsystem.UpdateHandsConfiguration(new XRHandSubsystemConfiguration { xrHandDevicePoseSource = poseSource });
+            subsystem.Start();
+
+            var provider = (TestHandProvider)subsystem.GetProvider();
+            provider.commonGestureBehavior = TestHandProvider.CommonGestureBehavior.Extended;
+
+            if (handedness == Handedness.Left)
+                XRHandDevice.leftHand = XRHandDevice.Create(subsystem, Handedness.Left, XRHandSubsystem.UpdateSuccessFlags.None, XRHandSubsystem.UpdateType.Dynamic);
+            else
+                XRHandDevice.rightHand = XRHandDevice.Create(subsystem, Handedness.Right, XRHandSubsystem.UpdateSuccessFlags.None, XRHandSubsystem.UpdateType.Dynamic);
+
+            currentHandDevice = handedness == Handedness.Left ? XRHandDevice.leftHand : XRHandDevice.rightHand;
+            Assert.That(currentHandDevice, Is.Not.Null);
+
+            Assert.That(subsystem.TryUpdateHands(XRHandSubsystem.UpdateType.Dynamic), Is.EqualTo(XRHandSubsystem.UpdateSuccessFlags.All));
+            InputSystem.Update();
+            yield return null;
+
+            var expectedData = TestCommonGestureData.GetCommonGestureData(handedness);
+            Assert.That(expectedData.graspValue, Is.Not.EqualTo(0f));
+            Assert.That(expectedData.pinchValue, Is.Not.EqualTo(0f));
+            Assert.That(expectedData.aimActivateValue, Is.Not.EqualTo(0f));
+            Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(expectedData.graspValue));
+            Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(expectedData.pinchValue));
+            Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(expectedData.aimActivateValue));
+            Assert.That(currentHandDevice.graspReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.True);
+
+            if (handedness == Handedness.Left)
+                provider.leftHandIsTracked = false;
+            else
+                provider.rightHandIsTracked = false;
+
+            Assert.That(subsystem.TryUpdateHands(XRHandSubsystem.UpdateType.Dynamic), Is.Not.EqualTo(XRHandSubsystem.UpdateSuccessFlags.All));
+            InputSystem.Update();
+            yield return null;
+
+            Assert.That(currentHandDevice.isTracked.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(expectedData.graspValue));
+            Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(expectedData.pinchValue));
+            Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(expectedData.aimActivateValue));
+            Assert.That(currentHandDevice.graspReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.True);
+            Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.True);
+
+            provider.commonGestureBehavior = TestHandProvider.CommonGestureBehavior.CorePosesOnly;
+            Assert.That(subsystem.TryUpdateHands(XRHandSubsystem.UpdateType.Dynamic), Is.Not.EqualTo(XRHandSubsystem.UpdateSuccessFlags.All));
+            InputSystem.Update();
+            yield return null;
+
+            Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(0f));
+            Assert.That(currentHandDevice.graspFirm.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.graspReady.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(0f));
+            Assert.That(currentHandDevice.pinchTouched.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(0f));
+            Assert.That(currentHandDevice.aimActivated.IsPressed(), Is.False);
+            Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.False);
+        }
+        finally
+        {
+            subsystem.Destroy();
+            if (currentHandDevice != null)
+                InputSystem.RemoveDevice(currentHandDevice);
+
+            XRHandDevice.leftHand = null;
+            XRHandDevice.rightHand = null;
+        }
+#else
+        yield return null;
+#endif
+    }
+
+    [UnityTest]
+    public IEnumerator ConfigurationUpdatePersistsXRHandDevice([ValueSource(typeof(TestHandUtils), nameof(TestHandUtils.handednessOptions))] Handedness handedness)
     {
 #if ENABLE_INPUT_SYSTEM
         Assume.That(handedness, Is.Not.EqualTo(Handedness.Invalid));
@@ -791,7 +975,25 @@ class Tests
         InputSystem.Update();
         yield return null;
 
-        // All non-driven fields should be reset
+        Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(expectedData.pinchValue));
+        Assert.That(currentHandDevice.pinchTouched.IsPressed(), Is.EqualTo(expectedData.pinchTouchedState));
+        Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.True);
+
+        Assert.That(currentHandDevice.aimActivateValue.ReadValue(), Is.EqualTo(expectedData.aimActivateValue));
+        Assert.That(currentHandDevice.aimActivated.IsPressed(), Is.EqualTo(expectedData.aimActivatedState));
+        Assert.That(currentHandDevice.aimActivateReady.IsPressed(), Is.True);
+
+        Assert.That(currentHandDevice.graspValue.ReadValue(), Is.EqualTo(expectedData.graspValue));
+        Assert.That(currentHandDevice.graspFirm.IsPressed(), Is.EqualTo(expectedData.graspFirmState));
+        Assert.That(currentHandDevice.graspReady.IsPressed(), Is.True);
+
+        // Legacy mode must actively rewrite the gesture values, not leave stale ones
+        provider.commonGestureBehavior = TestHandProvider.CommonGestureBehavior.CorePosesOnly;
+
+        Assert.That(subsystem.TryUpdateHands(XRHandSubsystem.UpdateType.Dynamic), Is.EqualTo(XRHandSubsystem.UpdateSuccessFlags.All));
+        InputSystem.Update();
+        yield return null;
+
         Assert.That(currentHandDevice.pinchValue.ReadValue(), Is.EqualTo(0f));
         Assert.That(currentHandDevice.pinchTouched.IsPressed(), Is.False);
         Assert.That(currentHandDevice.pinchReady.IsPressed(), Is.False);
